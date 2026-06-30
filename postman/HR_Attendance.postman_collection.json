@@ -1,0 +1,63 @@
+{
+	"info": {
+		"name": "HR Attendance Module - Test Suite",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{"key": "baseUrl", "value": "http://localhost:8080"},
+		{"key": "token", "value": ""},
+		{"key": "empId", "value": ""}
+	],
+	"item": [
+		{
+			"name": "0. Setup - Login ADMIN",
+			"event": [{"listen": "test", "script": {"exec": ["var j=pm.response.json(); pm.collectionVariables.set('token',j.data.token); pm.test('Login OK',()=>pm.response.to.have.status(200));"], "type": "text/javascript"}}],
+			"request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"email\":\"hradmin@test.com\",\"password\":\"Admin1234!\"}"}, "url": {"raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth","login"]}}
+		},
+		{
+			"name": "1. Create Employee for Testing",
+			"event": [{"listen": "test", "script": {"exec": ["var j=pm.response.json(); pm.collectionVariables.set('empId',j.data.id); pm.test('Created',()=>pm.response.to.have.status(201));"], "type": "text/javascript"}}],
+			"request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"},{"key": "Authorization", "value": "Bearer {{token}}"}], "body": {"mode": "raw", "raw": "{\"name\":\"Attendance Tester\",\"email\":\"attend@company.com\",\"role\":\"USER\",\"department\":\"ENGINEERING\",\"designation\":\"Tester\"}"}, "url": {"raw": "{{baseUrl}}/employees", "host": ["{{baseUrl}}"], "path": ["employees"]}}
+		},
+		{
+			"name": "2. Clock In",
+			"event": [{"listen": "test", "script": {"exec": ["pm.test('201 Clocked In',()=>{pm.response.to.have.status(201);var j=pm.response.json();pm.expect(j.data.status).to.eql('CLOCKED_IN');pm.expect(j.data.clockIn).to.not.be.null;});"], "type": "text/javascript"}}],
+			"request": {"method": "POST", "header": [{"key": "Authorization", "value": "Bearer {{token}}"}], "url": {"raw": "{{baseUrl}}/attendance/clock-in?employeeId={{empId}}", "host": ["{{baseUrl}}"], "path": ["attendance","clock-in"], "query": [{"key": "employeeId", "value": "{{empId}}"}]}}
+		},
+		{
+			"name": "3. Duplicate Clock In (400)",
+			"event": [{"listen": "test", "script": {"exec": ["pm.test('400 Duplicate',()=>{pm.response.to.have.status(400);var j=pm.response.json();pm.expect(j.message).to.include('already clocked in');});"], "type": "text/javascript"}}],
+			"request": {"method": "POST", "header": [{"key": "Authorization", "value": "Bearer {{token}}"}], "url": {"raw": "{{baseUrl}}/attendance/clock-in?employeeId={{empId}}", "host": ["{{baseUrl}}"], "path": ["attendance","clock-in"], "query": [{"key": "employeeId", "value": "{{empId}}"}]}}
+		},
+		{
+			"name": "4. Today Status",
+			"event": [{"listen": "test", "script": {"exec": ["pm.test('200 Today',()=>{pm.response.to.have.status(200);var j=pm.response.json();pm.expect(j.data.status).to.eql('CLOCKED_IN');});"], "type": "text/javascript"}}],
+			"request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{token}}"}], "url": {"raw": "{{baseUrl}}/attendance/{{empId}}/today", "host": ["{{baseUrl}}"], "path": ["attendance","{{empId}}","today"]}}
+		},
+		{
+			"name": "5. Clock Out",
+			"event": [{"listen": "test", "script": {"exec": ["pm.test('200 Clocked Out',()=>{pm.response.to.have.status(200);var j=pm.response.json();pm.expect(j.data.status).to.eql('CLOCKED_OUT');pm.expect(j.data.totalHours).to.not.be.null;pm.expect(j.data.clockOut).to.not.be.null;});"], "type": "text/javascript"}}],
+			"request": {"method": "POST", "header": [{"key": "Authorization", "value": "Bearer {{token}}"}], "url": {"raw": "{{baseUrl}}/attendance/clock-out?employeeId={{empId}}", "host": ["{{baseUrl}}"], "path": ["attendance","clock-out"], "query": [{"key": "employeeId", "value": "{{empId}}"}]}}
+		},
+		{
+			"name": "6. Double Clock Out (400)",
+			"event": [{"listen": "test", "script": {"exec": ["pm.test('400 No active',()=>{pm.response.to.have.status(400);});"], "type": "text/javascript"}}],
+			"request": {"method": "POST", "header": [{"key": "Authorization", "value": "Bearer {{token}}"}], "url": {"raw": "{{baseUrl}}/attendance/clock-out?employeeId={{empId}}", "host": ["{{baseUrl}}"], "path": ["attendance","clock-out"], "query": [{"key": "employeeId", "value": "{{empId}}"}]}}
+		},
+		{
+			"name": "7. Get Attendance History",
+			"event": [{"listen": "test", "script": {"exec": ["pm.test('200 History',()=>{pm.response.to.have.status(200);var j=pm.response.json();pm.expect(j.data.content).to.be.an('array');pm.expect(j.data.totalElements).to.be.above(0);});"], "type": "text/javascript"}}],
+			"request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{token}}"}], "url": {"raw": "{{baseUrl}}/attendance/{{empId}}?page=0&size=10", "host": ["{{baseUrl}}"], "path": ["attendance","{{empId}}"], "query": [{"key": "page", "value": "0"},{"key": "size", "value": "10"}]}}
+		},
+		{
+			"name": "8. Monthly Hours",
+			"event": [{"listen": "test", "script": {"exec": ["pm.test('200 Monthly',()=>{pm.response.to.have.status(200);var j=pm.response.json();pm.expect(j.data.totalHoursWorked).to.be.a('number');});"], "type": "text/javascript"}}],
+			"request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{token}}"}], "url": {"raw": "{{baseUrl}}/attendance/{{empId}}/monthly?year=2026&month=4", "host": ["{{baseUrl}}"], "path": ["attendance","{{empId}}","monthly"], "query": [{"key": "year", "value": "2026"},{"key": "month", "value": "4"}]}}
+		},
+		{
+			"name": "9. No Token (401)",
+			"event": [{"listen": "test", "script": {"exec": ["pm.test('401',()=>pm.response.to.have.status(401));"], "type": "text/javascript"}}],
+			"request": {"method": "POST", "url": {"raw": "{{baseUrl}}/attendance/clock-in?employeeId=1", "host": ["{{baseUrl}}"], "path": ["attendance","clock-in"], "query": [{"key": "employeeId", "value": "1"}]}}
+		}
+	]
+}

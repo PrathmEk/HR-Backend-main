@@ -1,0 +1,618 @@
+{
+	"info": {
+		"_postman_id": "hr-employee-module",
+		"name": "HR Employee Management - Test Suite",
+		"description": "Complete test suite for the Employee Management module.\n\nPre-requisite: Run the Auth tests first to register an ADMIN user.\n\nTest Flow:\n1. Login as ADMIN → get token\n2. Create employees\n3. List, search, paginate\n4. Update employee\n5. Soft delete\n6. Test RBAC restrictions",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:8080",
+			"type": "string"
+		},
+		{
+			"key": "adminToken",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "userToken",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "managerToken",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "employeeId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "managerId",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "0. Setup - Get Tokens",
+			"item": [
+				{
+					"name": "0.1 Register ADMIN",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.collectionVariables.set('adminToken', jsonData.data.token);",
+									"    console.log('Admin token saved');",
+									"} else if (pm.response.code === 400) {",
+									"    console.log('Admin already exists, login instead');",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"HR Admin\",\n    \"email\": \"hradmin@company.com\",\n    \"password\": \"Admin1234!\",\n    \"role\": \"ADMIN\"\n}"
+						},
+						"url": {"raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"]}
+					}
+				},
+				{
+					"name": "0.2 Login ADMIN",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Login successful', function() {",
+									"    pm.response.to.have.status(200);",
+									"    var jsonData = pm.response.json();",
+									"    pm.collectionVariables.set('adminToken', jsonData.data.token);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"hradmin@company.com\",\n    \"password\": \"Admin1234!\"\n}"
+						},
+						"url": {"raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"]}
+					}
+				},
+				{
+					"name": "0.3 Register USER (for RBAC test)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.collectionVariables.set('userToken', jsonData.data.token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Regular User\",\n    \"email\": \"user@company.com\",\n    \"password\": \"User1234!\"\n}"
+						},
+						"url": {"raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"]}
+					}
+				},
+				{
+					"name": "0.4 Login USER",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Login successful', function() {",
+									"    pm.response.to.have.status(200);",
+									"    var jsonData = pm.response.json();",
+									"    pm.collectionVariables.set('userToken', jsonData.data.token);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"user@company.com\",\n    \"password\": \"User1234!\"\n}"
+						},
+						"url": {"raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"]}
+					}
+				}
+			]
+		},
+		{
+			"name": "1. Create Employees (ADMIN)",
+			"item": [
+				{
+					"name": "1.1 Create Manager Employee",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 201', function() { pm.response.to.have.status(201); });",
+									"pm.test('Employee created', function() {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.data.role).to.eql('MANAGER');",
+									"    pm.expect(jsonData.data.department).to.eql('ENGINEERING');",
+									"    pm.collectionVariables.set('managerId', jsonData.data.id);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{adminToken}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Alice Johnson\",\n    \"email\": \"alice@company.com\",\n    \"role\": \"MANAGER\",\n    \"department\": \"ENGINEERING\",\n    \"phone\": \"+1-555-0101\",\n    \"designation\": \"Engineering Manager\"\n}"
+						},
+						"url": {"raw": "{{baseUrl}}/employees", "host": ["{{baseUrl}}"], "path": ["employees"]}
+					}
+				},
+				{
+					"name": "1.2 Create Employee under Manager",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 201', function() { pm.response.to.have.status(201); });",
+									"pm.test('Has manager', function() {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.data.managerId).to.eql(parseInt(pm.collectionVariables.get('managerId')));",
+									"    pm.expect(jsonData.data.managerName).to.eql('Alice Johnson');",
+									"    pm.collectionVariables.set('employeeId', jsonData.data.id);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{adminToken}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Bob Smith\",\n    \"email\": \"bob@company.com\",\n    \"role\": \"USER\",\n    \"department\": \"ENGINEERING\",\n    \"managerId\": {{managerId}},\n    \"phone\": \"+1-555-0102\",\n    \"designation\": \"Software Engineer\"\n}"
+						},
+						"url": {"raw": "{{baseUrl}}/employees", "host": ["{{baseUrl}}"], "path": ["employees"]}
+					}
+				},
+				{
+					"name": "1.3 Create Finance Employee",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 201', function() { pm.response.to.have.status(201); });",
+									"pm.test('Finance dept', function() {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.data.department).to.eql('FINANCE');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{adminToken}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Carol Williams\",\n    \"email\": \"carol@company.com\",\n    \"role\": \"USER\",\n    \"department\": \"FINANCE\",\n    \"designation\": \"Financial Analyst\"\n}"
+						},
+						"url": {"raw": "{{baseUrl}}/employees", "host": ["{{baseUrl}}"], "path": ["employees"]}
+					}
+				},
+				{
+					"name": "1.4 Create Employee - Duplicate Email (400)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 400', function() { pm.response.to.have.status(400); });",
+									"pm.test('Duplicate error', function() {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.message).to.include('already exists');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{adminToken}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Bob Duplicate\",\n    \"email\": \"bob@company.com\",\n    \"role\": \"USER\",\n    \"department\": \"ENGINEERING\"\n}"
+						},
+						"url": {"raw": "{{baseUrl}}/employees", "host": ["{{baseUrl}}"], "path": ["employees"]}
+					}
+				},
+				{
+					"name": "1.5 Create Employee - USER token (403)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 403 - forbidden for USER', function() {",
+									"    pm.response.to.have.status(403);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{userToken}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Denied User\",\n    \"email\": \"denied@company.com\",\n    \"role\": \"USER\",\n    \"department\": \"SALES\"\n}"
+						},
+						"url": {"raw": "{{baseUrl}}/employees", "host": ["{{baseUrl}}"], "path": ["employees"]}
+					}
+				}
+			]
+		},
+		{
+			"name": "2. Read Employees",
+			"item": [
+				{
+					"name": "2.1 Get All Employees (paginated)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', function() { pm.response.to.have.status(200); });",
+									"pm.test('Has pagination', function() {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.data.content).to.be.an('array');",
+									"    pm.expect(jsonData.data.totalElements).to.be.above(0);",
+									"    pm.expect(jsonData.data).to.have.property('page');",
+									"    pm.expect(jsonData.data).to.have.property('totalPages');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [{"key": "Authorization", "value": "Bearer {{adminToken}}"}],
+						"url": {
+							"raw": "{{baseUrl}}/employees?page=0&size=10&sortBy=name&sortDir=asc",
+							"host": ["{{baseUrl}}"],
+							"path": ["employees"],
+							"query": [
+								{"key": "page", "value": "0"},
+								{"key": "size", "value": "10"},
+								{"key": "sortBy", "value": "name"},
+								{"key": "sortDir", "value": "asc"}
+							]
+						}
+					}
+				},
+				{
+					"name": "2.2 Search Employees by name",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', function() { pm.response.to.have.status(200); });",
+									"pm.test('Search results', function() {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.data.content.length).to.be.above(0);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [{"key": "Authorization", "value": "Bearer {{adminToken}}"}],
+						"url": {
+							"raw": "{{baseUrl}}/employees?search=alice",
+							"host": ["{{baseUrl}}"],
+							"path": ["employees"],
+							"query": [{"key": "search", "value": "alice"}]
+						}
+					}
+				},
+				{
+					"name": "2.3 Filter by Department",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', function() { pm.response.to.have.status(200); });",
+									"pm.test('All finance employees', function() {",
+									"    var jsonData = pm.response.json();",
+									"    jsonData.data.content.forEach(emp => {",
+									"        pm.expect(emp.department).to.eql('FINANCE');",
+									"    });",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [{"key": "Authorization", "value": "Bearer {{adminToken}}"}],
+						"url": {
+							"raw": "{{baseUrl}}/employees?department=FINANCE",
+							"host": ["{{baseUrl}}"],
+							"path": ["employees"],
+							"query": [{"key": "department", "value": "FINANCE"}]
+						}
+					}
+				},
+				{
+					"name": "2.4 Get Employee by ID",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', function() { pm.response.to.have.status(200); });",
+									"pm.test('Correct employee', function() {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.data.id).to.eql(parseInt(pm.collectionVariables.get('employeeId')));",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [{"key": "Authorization", "value": "Bearer {{adminToken}}"}],
+						"url": {
+							"raw": "{{baseUrl}}/employees/{{employeeId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["employees", "{{employeeId}}"]
+						}
+					}
+				},
+				{
+					"name": "2.5 Get Team (Manager's direct reports)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', function() { pm.response.to.have.status(200); });",
+									"pm.test('Has team members', function() {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.data.content.length).to.be.above(0);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [{"key": "Authorization", "value": "Bearer {{adminToken}}"}],
+						"url": {
+							"raw": "{{baseUrl}}/employees/team/{{managerId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["employees", "team", "{{managerId}}"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "3. Update Employee",
+			"item": [
+				{
+					"name": "3.1 Update Employee (ADMIN)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', function() { pm.response.to.have.status(200); });",
+									"pm.test('Updated fields', function() {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.data.designation).to.eql('Senior Software Engineer');",
+									"    pm.expect(jsonData.data.phone).to.eql('+1-555-9999');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{adminToken}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Bob Smith\",\n    \"email\": \"bob@company.com\",\n    \"role\": \"USER\",\n    \"department\": \"ENGINEERING\",\n    \"designation\": \"Senior Software Engineer\",\n    \"phone\": \"+1-555-9999\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/employees/{{employeeId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["employees", "{{employeeId}}"]
+						}
+					}
+				},
+				{
+					"name": "3.2 Update Employee - USER token (403)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 403', function() { pm.response.to.have.status(403); });"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{userToken}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Should Fail\",\n    \"email\": \"bob@company.com\",\n    \"role\": \"USER\",\n    \"department\": \"ENGINEERING\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/employees/{{employeeId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["employees", "{{employeeId}}"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "4. Delete Employee (Soft Delete)",
+			"item": [
+				{
+					"name": "4.1 Delete Employee - USER token (403)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 403', function() { pm.response.to.have.status(403); });"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [{"key": "Authorization", "value": "Bearer {{userToken}}"}],
+						"url": {
+							"raw": "{{baseUrl}}/employees/{{employeeId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["employees", "{{employeeId}}"]
+						}
+					}
+				},
+				{
+					"name": "4.2 Delete Employee (ADMIN)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 200', function() { pm.response.to.have.status(200); });",
+									"pm.test('Delete message', function() {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.message).to.include('deleted');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [{"key": "Authorization", "value": "Bearer {{adminToken}}"}],
+						"url": {
+							"raw": "{{baseUrl}}/employees/{{employeeId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["employees", "{{employeeId}}"]
+						}
+					}
+				},
+				{
+					"name": "4.3 Get Deleted Employee (404)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status 400 - not found', function() {",
+									"    pm.response.to.have.status(400);",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.message).to.include('not found');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [{"key": "Authorization", "value": "Bearer {{adminToken}}"}],
+						"url": {
+							"raw": "{{baseUrl}}/employees/{{employeeId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["employees", "{{employeeId}}"]
+						}
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,27 @@
+# Build
+target/
+*.class
+*.jar
+*.war
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+*.swp
+*.swo
+
+# Maven
+.mvn/wrapper/maven-wrapper.jar
+mvnw.cmd
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env
+.env
+*.log

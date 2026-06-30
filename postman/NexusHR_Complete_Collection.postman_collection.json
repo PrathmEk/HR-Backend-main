@@ -1,0 +1,502 @@
+{
+  "info": {
+    "name": "NexusHR - Complete API Collection",
+    "description": "Full API collection for NexusHR Backend — 8 modules, 40+ endpoints.\n\nUsage:\n1. Run '01. Register Admin' first\n2. Token auto-sets in collection variable\n3. Run requests in order",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "token", "value": "" },
+    { "key": "userToken", "value": "" },
+    { "key": "employeeId1", "value": "" },
+    { "key": "employeeId2", "value": "" },
+    { "key": "leaveId", "value": "" },
+    { "key": "payrollId", "value": "" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}" }]
+  },
+  "item": [
+    {
+      "name": "1. Auth",
+      "item": [
+        {
+          "name": "01. Register Admin",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "var json = pm.response.json();",
+                "if(json.data && json.data.token) {",
+                "  pm.collectionVariables.set('token', json.data.token);",
+                "  pm.test('Token saved', function() { pm.expect(json.data.token).to.be.a('string'); });",
+                "}"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Admin User\",\n  \"email\": \"admin@nexushr.com\",\n  \"password\": \"Admin1234!\",\n  \"role\": \"ADMIN\"\n}" },
+            "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"] }
+          }
+        },
+        {
+          "name": "02. Register User",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "var json = pm.response.json();",
+                "if(json.data && json.data.token) {",
+                "  pm.collectionVariables.set('userToken', json.data.token);",
+                "}"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Regular User\",\n  \"email\": \"user@nexushr.com\",\n  \"password\": \"User1234!\",\n  \"role\": \"USER\"\n}" },
+            "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"] }
+          }
+        },
+        {
+          "name": "03. Login",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "var json = pm.response.json();",
+                "if(json.data && json.data.token) {",
+                "  pm.collectionVariables.set('token', json.data.token);",
+                "}"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@nexushr.com\",\n  \"password\": \"Admin1234!\"\n}" },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] }
+          }
+        },
+        {
+          "name": "04. Get Profile",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/profile", "host": ["{{baseUrl}}"], "path": ["api", "profile"] }
+          }
+        },
+        {
+          "name": "05. Forgot Password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@nexushr.com\"\n}" },
+            "url": { "raw": "{{baseUrl}}/auth/forgot-password", "host": ["{{baseUrl}}"], "path": ["auth", "forgot-password"] }
+          }
+        },
+        {
+          "name": "06. Logout",
+          "request": {
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/auth/logout", "host": ["{{baseUrl}}"], "path": ["auth", "logout"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Employees",
+      "item": [
+        {
+          "name": "01. Create Employee (Alice - ENG)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "var json = pm.response.json();",
+                "if(json.data) pm.collectionVariables.set('employeeId1', json.data.id);"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Alice Johnson\",\n  \"email\": \"alice@nexushr.com\",\n  \"role\": \"USER\",\n  \"department\": \"ENGINEERING\",\n  \"designation\": \"Senior Developer\",\n  \"phone\": \"+91-9876543210\"\n}" },
+            "url": { "raw": "{{baseUrl}}/employees", "host": ["{{baseUrl}}"], "path": ["employees"] }
+          }
+        },
+        {
+          "name": "02. Create Employee (Bob - HR)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "var json = pm.response.json();",
+                "if(json.data) pm.collectionVariables.set('employeeId2', json.data.id);"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Bob Smith\",\n  \"email\": \"bob@nexushr.com\",\n  \"role\": \"MANAGER\",\n  \"department\": \"HUMAN_RESOURCES\",\n  \"designation\": \"HR Manager\",\n  \"phone\": \"+91-9876543211\"\n}" },
+            "url": { "raw": "{{baseUrl}}/employees", "host": ["{{baseUrl}}"], "path": ["employees"] }
+          }
+        },
+        {
+          "name": "03. Get All Employees",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/employees?page=0&size=10&sortBy=name&sortDir=asc", "host": ["{{baseUrl}}"], "path": ["employees"], "query": [{"key":"page","value":"0"},{"key":"size","value":"10"},{"key":"sortBy","value":"name"},{"key":"sortDir","value":"asc"}] }
+          }
+        },
+        {
+          "name": "04. Get Employee by ID",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/employees/{{employeeId1}}", "host": ["{{baseUrl}}"], "path": ["employees", "{{employeeId1}}"] }
+          }
+        },
+        {
+          "name": "05. Search Employees",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/employees?search=alice", "host": ["{{baseUrl}}"], "path": ["employees"], "query": [{"key":"search","value":"alice"}] }
+          }
+        },
+        {
+          "name": "06. Filter by Department",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/employees?department=ENGINEERING", "host": ["{{baseUrl}}"], "path": ["employees"], "query": [{"key":"department","value":"ENGINEERING"}] }
+          }
+        },
+        {
+          "name": "07. Update Employee",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"designation\": \"Lead Developer\",\n  \"phone\": \"+91-1111111111\"\n}" },
+            "url": { "raw": "{{baseUrl}}/employees/{{employeeId1}}", "host": ["{{baseUrl}}"], "path": ["employees", "{{employeeId1}}"] }
+          }
+        },
+        {
+          "name": "08. Get Team by Manager",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/employees/team/{{employeeId2}}", "host": ["{{baseUrl}}"], "path": ["employees", "team", "{{employeeId2}}"] }
+          }
+        },
+        {
+          "name": "09. Delete Employee (Soft)",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{baseUrl}}/employees/{{employeeId1}}", "host": ["{{baseUrl}}"], "path": ["employees", "{{employeeId1}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Attendance",
+      "item": [
+        {
+          "name": "01. Clock In",
+          "request": {
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/attendance/clock-in?employeeId={{employeeId1}}", "host": ["{{baseUrl}}"], "path": ["attendance", "clock-in"], "query": [{"key":"employeeId","value":"{{employeeId1}}"}] }
+          }
+        },
+        {
+          "name": "02. Clock Out",
+          "request": {
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/attendance/clock-out?employeeId={{employeeId1}}", "host": ["{{baseUrl}}"], "path": ["attendance", "clock-out"], "query": [{"key":"employeeId","value":"{{employeeId1}}"}] }
+          }
+        },
+        {
+          "name": "03. Get Attendance History",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/attendance/{{employeeId1}}?page=0&size=10", "host": ["{{baseUrl}}"], "path": ["attendance", "{{employeeId1}}"], "query": [{"key":"page","value":"0"},{"key":"size","value":"10"}] }
+          }
+        },
+        {
+          "name": "04. Get Today Status",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/attendance/{{employeeId1}}/today", "host": ["{{baseUrl}}"], "path": ["attendance", "{{employeeId1}}", "today"] }
+          }
+        },
+        {
+          "name": "05. Get Date Range",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/attendance/{{employeeId1}}/range?startDate=2026-05-01&endDate=2026-05-31", "host": ["{{baseUrl}}"], "path": ["attendance", "{{employeeId1}}", "range"], "query": [{"key":"startDate","value":"2026-05-01"},{"key":"endDate","value":"2026-05-31"}] }
+          }
+        },
+        {
+          "name": "06. Get Monthly Hours",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/attendance/{{employeeId1}}/monthly?year=2026&month=5", "host": ["{{baseUrl}}"], "path": ["attendance", "{{employeeId1}}", "monthly"], "query": [{"key":"year","value":"2026"},{"key":"month","value":"5"}] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Leave",
+      "item": [
+        {
+          "name": "01. Apply Leave",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "var json = pm.response.json();",
+                "if(json.data) pm.collectionVariables.set('leaveId', json.data.id);"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"employeeId\": {{employeeId1}},\n  \"leaveType\": \"CASUAL\",\n  \"startDate\": \"2026-06-01\",\n  \"endDate\": \"2026-06-03\",\n  \"reason\": \"Family vacation\"\n}" },
+            "url": { "raw": "{{baseUrl}}/leave/apply", "host": ["{{baseUrl}}"], "path": ["leave", "apply"] }
+          }
+        },
+        {
+          "name": "02. Get My Leaves",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/leave/my?employeeId={{employeeId1}}&page=0&size=10", "host": ["{{baseUrl}}"], "path": ["leave", "my"], "query": [{"key":"employeeId","value":"{{employeeId1}}"},{"key":"page","value":"0"},{"key":"size","value":"10"}] }
+          }
+        },
+        {
+          "name": "03. Get Pending Leaves",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/leave/pending", "host": ["{{baseUrl}}"], "path": ["leave", "pending"] }
+          }
+        },
+        {
+          "name": "04. Approve Leave",
+          "request": {
+            "method": "PUT",
+            "url": { "raw": "{{baseUrl}}/leave/{{leaveId}}/approve?approverId={{employeeId2}}&remarks=Approved", "host": ["{{baseUrl}}"], "path": ["leave", "{{leaveId}}", "approve"], "query": [{"key":"approverId","value":"{{employeeId2}}"},{"key":"remarks","value":"Approved"}] }
+          }
+        },
+        {
+          "name": "05. Reject Leave",
+          "request": {
+            "method": "PUT",
+            "url": { "raw": "{{baseUrl}}/leave/{{leaveId}}/reject?rejectedBy={{employeeId2}}&remarks=Denied", "host": ["{{baseUrl}}"], "path": ["leave", "{{leaveId}}", "reject"], "query": [{"key":"rejectedBy","value":"{{employeeId2}}"},{"key":"remarks","value":"Denied"}] }
+          }
+        },
+        {
+          "name": "06. Cancel Leave",
+          "request": {
+            "method": "PUT",
+            "url": { "raw": "{{baseUrl}}/leave/{{leaveId}}/cancel?employeeId={{employeeId1}}", "host": ["{{baseUrl}}"], "path": ["leave", "{{leaveId}}", "cancel"], "query": [{"key":"employeeId","value":"{{employeeId1}}"}] }
+          }
+        },
+        {
+          "name": "07. Leave Balance",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/leave/balance?employeeId={{employeeId1}}&year=2026", "host": ["{{baseUrl}}"], "path": ["leave", "balance"], "query": [{"key":"employeeId","value":"{{employeeId1}}"},{"key":"year","value":"2026"}] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Payroll",
+      "item": [
+        {
+          "name": "01. Run Payroll",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "var json = pm.response.json();",
+                "if(json.data) pm.collectionVariables.set('payrollId', json.data.id);"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"employeeId\": {{employeeId1}},\n  \"year\": 2026,\n  \"month\": 5,\n  \"basicSalary\": 50000,\n  \"hra\": 20000,\n  \"da\": 5000,\n  \"specialAllowance\": 3000,\n  \"bonus\": 2000\n}" },
+            "url": { "raw": "{{baseUrl}}/payroll/run", "host": ["{{baseUrl}}"], "path": ["payroll", "run"] }
+          }
+        },
+        {
+          "name": "02. Get Payroll History",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/payroll/{{employeeId1}}?page=0&size=10", "host": ["{{baseUrl}}"], "path": ["payroll", "{{employeeId1}}"], "query": [{"key":"page","value":"0"},{"key":"size","value":"10"}] }
+          }
+        },
+        {
+          "name": "03. Get Payslip",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/payroll/{{employeeId1}}/2026/5", "host": ["{{baseUrl}}"], "path": ["payroll", "{{employeeId1}}", "2026", "5"] }
+          }
+        },
+        {
+          "name": "04. Mark as Paid",
+          "request": {
+            "method": "PUT",
+            "url": { "raw": "{{baseUrl}}/payroll/{{payrollId}}/pay", "host": ["{{baseUrl}}"], "path": ["payroll", "{{payrollId}}", "pay"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Notification",
+      "item": [
+        {
+          "name": "01. Send Email",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"to\": \"alice@nexushr.com\",\n  \"subject\": \"Welcome to NexusHR\",\n  \"body\": \"<h1>Welcome!</h1><p>Your account has been created.</p>\",\n  \"emailType\": \"REGISTRATION\"\n}" },
+            "url": { "raw": "{{baseUrl}}/notify/email", "host": ["{{baseUrl}}"], "path": ["notify", "email"] }
+          }
+        },
+        {
+          "name": "02. Send Test Email",
+          "request": {
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/notify/test?to=test@example.com", "host": ["{{baseUrl}}"], "path": ["notify", "test"], "query": [{"key":"to","value":"test@example.com"}] }
+          }
+        },
+        {
+          "name": "03. Get Email Logs",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/notify/logs?page=0&size=10", "host": ["{{baseUrl}}"], "path": ["notify", "logs"], "query": [{"key":"page","value":"0"},{"key":"size","value":"10"}] }
+          }
+        },
+        {
+          "name": "04. Get Logs by Recipient",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/notify/logs/recipient?email=alice@nexushr.com", "host": ["{{baseUrl}}"], "path": ["notify", "logs", "recipient"], "query": [{"key":"email","value":"alice@nexushr.com"}] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Reports",
+      "item": [
+        {
+          "name": "01. Employee Report (All)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/reports/employees", "host": ["{{baseUrl}}"], "path": ["reports", "employees"] }
+          }
+        },
+        {
+          "name": "02. Employee Report (By Dept)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/reports/employees?department=ENGINEERING", "host": ["{{baseUrl}}"], "path": ["reports", "employees"], "query": [{"key":"department","value":"ENGINEERING"}] }
+          }
+        },
+        {
+          "name": "03. Attendance Report",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/reports/attendance?employeeId={{employeeId1}}&year=2026&month=5", "host": ["{{baseUrl}}"], "path": ["reports", "attendance"], "query": [{"key":"employeeId","value":"{{employeeId1}}"},{"key":"year","value":"2026"},{"key":"month","value":"5"}] }
+          }
+        },
+        {
+          "name": "04. Dept Attendance Report",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/reports/attendance/department?department=ENGINEERING&year=2026&month=5", "host": ["{{baseUrl}}"], "path": ["reports", "attendance", "department"], "query": [{"key":"department","value":"ENGINEERING"},{"key":"year","value":"2026"},{"key":"month","value":"5"}] }
+          }
+        },
+        {
+          "name": "05. Payroll Report (Monthly)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/reports/payroll?year=2026&month=5", "host": ["{{baseUrl}}"], "path": ["reports", "payroll"], "query": [{"key":"year","value":"2026"},{"key":"month","value":"5"}] }
+          }
+        },
+        {
+          "name": "06. Employee Payroll Report",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/reports/payroll/employee?employeeId={{employeeId1}}&year=2026", "host": ["{{baseUrl}}"], "path": ["reports", "payroll", "employee"], "query": [{"key":"employeeId","value":"{{employeeId1}}"},{"key":"year","value":"2026"}] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Dashboard",
+      "item": [
+        {
+          "name": "01. Dashboard Summary",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/dashboard/summary", "host": ["{{baseUrl}}"], "path": ["dashboard", "summary"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. RBAC Tests",
+      "item": [
+        {
+          "name": "01. USER creates employee (403)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{"key":"token","value":"{{userToken}}"}] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Fail\",\n  \"email\": \"fail@test.com\",\n  \"role\": \"USER\",\n  \"department\": \"ENGINEERING\",\n  \"designation\": \"X\"\n}" },
+            "url": { "raw": "{{baseUrl}}/employees", "host": ["{{baseUrl}}"], "path": ["employees"] }
+          }
+        },
+        {
+          "name": "02. USER runs payroll (403)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{"key":"token","value":"{{userToken}}"}] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"employeeId\": 1,\n  \"year\": 2026,\n  \"month\": 6,\n  \"basicSalary\": 50000\n}" },
+            "url": { "raw": "{{baseUrl}}/payroll/run", "host": ["{{baseUrl}}"], "path": ["payroll", "run"] }
+          }
+        },
+        {
+          "name": "03. USER views employees (200)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{"key":"token","value":"{{userToken}}"}] },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/employees", "host": ["{{baseUrl}}"], "path": ["employees"] }
+          }
+        },
+        {
+          "name": "04. USER views dashboard (200)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{"key":"token","value":"{{userToken}}"}] },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/dashboard/summary", "host": ["{{baseUrl}}"], "path": ["dashboard", "summary"] }
+          }
+        },
+        {
+          "name": "05. No Auth (401)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/employees", "host": ["{{baseUrl}}"], "path": ["employees"] }
+          }
+        }
+      ]
+    }
+  ]
+}
